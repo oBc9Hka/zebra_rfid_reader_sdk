@@ -105,6 +105,7 @@ class ZebraConnectionHelper: NSObject {
     
     func connect(name: String, readerConfig: [String: Any]) {
         print("ZebraConnectionHelper -> connect method called!")
+        delegate.pendingReaderConfig = readerConfig
         
         // Existing connection check and disconnection
         if let connectedID = connectedReaderID {

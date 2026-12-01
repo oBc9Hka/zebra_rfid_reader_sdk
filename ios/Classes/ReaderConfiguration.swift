@@ -2,6 +2,8 @@
 import ZebraRfidSdkFramework
 
 class ReaderConfiguration {
+    static var lastTransmitPower: Int16 = 270
+
     var api: srfidISdkApi
     var connectedReaderID: Int32?
     var tagHandlerEvent: TagDataEventHandler
@@ -28,15 +30,14 @@ class ReaderConfiguration {
         }
         
         
-        // Update the configuration
-        antennaConfig!.setPower(Int16(transmitPowerIndex))
-        antennaConfig!.setLinkProfileIdx(0) // Example index, adjust as necessary
-        antennaConfig!.setTari(0) // Example Tari, adjust as necessary
+        // Update power only; keep link profile and tari from the reader
+        let power = Int16(transmitPowerIndex)
+        antennaConfig!.setPower(power)
         
         // Set the updated configuration back to the reader
         let result = api.srfidSetAntennaConfiguration(connectedReaderID!, aAntennaConfiguration: antennaConfig!, aStatusMessage: &statusMessage)
         if result == SRFID_RESULT_SUCCESS {
-            
+            ReaderConfiguration.lastTransmitPower = power
             print("Antenna configuration Success!")
         } else {
             print("Antenna configuration Failed!: \(statusMessage ?? "No status message")")
@@ -109,27 +110,20 @@ class ReaderConfiguration {
     
     func configureReader(readerConfig: [String: Any]) {
         print("ZebraConnectionHelper ->  configureReader called!")
-        let antennaPower: Int
-        if let power = readerConfig["antennaPower"] as? Int {
-            antennaPower = power
-        } else {
-            antennaPower = getMaxAntennaPower()
-        }
-        
+        let antennaPower: Int = readerConfig["antennaPower"] as? Int ?? Int(ReaderConfiguration.lastTransmitPower)
         let beeperVolume: Int = readerConfig["beeperVolume"] as? Int ?? 3
-        
         let isDynamicPowerEnable: Bool = readerConfig["isDynamicPowerEnable"] as? Bool ?? false
         
-        // Sonuçları yazdır
         print("Antenna Power: \(antennaPower)")
         print("Beeper Volume: \(beeperVolume)")
         print("Is Dynamic Power Enabled: \(isDynamicPowerEnable)")
         print("\n\n ----------- \n\n")
         
+        configureDPO(isDynamicPowerEnable: false)
         configureAntenna(transmitPowerIndex: antennaPower)
         configureSingulation()
         configureDPO(isDynamicPowerEnable: isDynamicPowerEnable)
-        setBeeperVolumeConfig(level: beeperVolume);
+        setBeeperVolumeConfig(level: beeperVolume)
         print("\n\n ----------- \n\n")
         
     }

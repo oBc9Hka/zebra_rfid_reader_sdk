@@ -9,6 +9,7 @@ class SdkApiDelegate: NSObject, srfidISdkApiDelegate {
     var tagHandlerEvent: TagDataEventHandler
     var readTagEvent: TagDataEventHandler
     var tagFindingEvent: TagDataEventHandler
+    var pendingReaderConfig: [String: Any]?
     
     
     init(api: srfidISdkApi, tagHandlerEvent: TagDataEventHandler, readTagEvent: TagDataEventHandler, tagFindingEvent: TagDataEventHandler) {
@@ -48,7 +49,12 @@ class SdkApiDelegate: NSObject, srfidISdkApiDelegate {
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             let readerConfigurator = ReaderConfiguration(api: self.api, connectedReaderID: activeReader.getReaderID(), tagHandlerEvent: self.tagHandlerEvent)
-            readerConfigurator.configureReader(readerConfig: ["antennaPower": 300, "beeperVolume": 3, "isDynamicPowerEnable": false])
+            let readerConfig = self.pendingReaderConfig ?? [
+                "antennaPower": Int(ReaderConfiguration.lastTransmitPower),
+                "beeperVolume": 3,
+                "isDynamicPowerEnable": false,
+            ]
+            readerConfigurator.configureReader(readerConfig: readerConfig)
             // Connection established
             ReaderResponse.shared.setConnectionStatus(.connected)
             ReaderResponse.shared.setName(activeReader.getReaderName())
@@ -155,8 +161,9 @@ class SdkApiDelegate: NSObject, srfidISdkApiDelegate {
             let triggerMode = BordaHandheldTrigger.shared.getMode()
             
             if triggerMode == .inventoryPerform {
-                // Start inventory reading
-                
+                accessConfig.setPower(ReaderConfiguration.lastTransmitPower)
+                accessConfig.setDoSelect(false)
+
                 let result = self.api.srfidStartInventory(readerID, aMemoryBank: SRFID_MEMORYBANK_EPC, aReportConfig: reportConfig, aAccessConfig: accessConfig, aStatusMessage: &statusMessage)
                 
                 
